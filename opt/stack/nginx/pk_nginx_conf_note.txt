@@ -1,0 +1,16 @@
+Loadlicense check
+-----------------
+in cron
+*/5 * * * * /opt/stack/script/loadlicense &> /dev/null
+loadlicense will check lic info (/opt/json/lic.info) and validate license file (/opt/iConsole/security/license.li) 
+if ok, it will overwrite the main nginx.wildfly.conf nginxTemplate="/opt/stack/nginx/conf/template/nginx.wildfly.conf"
+
+Service Online/Offline
+----------------------
+in monit
+...
+
+
+To Test nginx config:
+/opt/stack/nginx/sbin/nginx -t -c /opt/stack/nginx/conf/nginx.wildfly.conf
+

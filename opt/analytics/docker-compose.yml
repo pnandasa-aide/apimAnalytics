@@ -1,0 +1,51 @@
+version: "3.3"
+services:
+  loki:
+    image: grafana/loki:2.9.2
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki-config.yml:/etc/loki/local-config.yaml
+      - ./data/loki:/loki
+    command: -config.file=/etc/loki/local-config.yaml
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:10.2.3
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+    volumes:
+      - ./grafana-datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml
+      - ./data/grafana:/var/lib/grafana
+    restart: unless-stopped
+
+  thanos-receiver:
+    image: quay.io/thanos/thanos:v0.33.0
+    command:
+      - receive
+      - --tsdb.path=/thanos/receive
+      - --grpc-address=0.0.0.0:10901
+      - --http-address=0.0.0.0:10909
+      - --receive.default-tenant-id=default
+      - --label=receive_replica="analytics-eanuat"
+      - --remote-write.address=0.0.0.0:19291
+    ports:
+      - "19291:19291"
+      - "10909:10909"
+    volumes:
+      - ./data/thanos-receive:/thanos/receive
+    restart: unless-stopped
+
+  thanos-query:
+    image: quay.io/thanos/thanos:v0.33.0
+    command:
+      - query
+      - --grpc-address=0.0.0.0:10902
+      - --http-address=0.0.0.0:9090
+      - --store=thanos-receiver:10901
+    ports:
+      - "9090:9090"
+    restart: unless-stopped

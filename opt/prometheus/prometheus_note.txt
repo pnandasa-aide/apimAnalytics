@@ -1,0 +1,88 @@
+cp jmx_prometheus_javaagent-0.19.0.jar /opt/stack/runtime/apim/bin/
+
+cp jmx-exporter-config.yml /opt/stack/runtime/apim/conf/
+
+cp prometheus.yml /opt/prometheus/prometheus.yml
+
+cp prometheus.service /etc/systemd/system/prometheus.service
+
+jmx-exporter-config.yml:
+---
+rules:
+  # JVM heap / non-heap
+  - pattern: 'java.lang:type=Memory'
+    name: java_lang_memory
+    type: GAUGE
+    labels:
+      area: $MemType
+    attrNameSnakeCase: true
+
+  # Garbage collection
+  - pattern: 'java.lang:type=GarbageCollector,name=(.*)'
+    name: java_lang_gc_$1
+    type: GAUGE
+    attrNameSnakeCase: true
+
+  # Threading
+  - pattern: 'java.lang:type=Threading'
+    name: java_lang_threading
+    type: GAUGE
+    attrNameSnakeCase: true
+
+  # Operating System (CPU)
+  - pattern: 'java.lang:type=OperatingSystem'
+    name: java_lang_os
+    type: GAUGE
+    attrNameSnakeCase: true
+
+  # WSO2 Carbon ServerAdmin uptime
+  - pattern: 'org.wso2.carbon:type=ServerAdmin'
+    name: wso2_carbon_server
+    type: GAUGE
+    attrNameSnakeCase: true
+
+  # Synapse statistics (if enabled)
+  - pattern: 'org.apache.synapse:type=*,name=*'
+    name: synapse_$1_$2
+    type: GAUGE
+    attrNameSnakeCase: true
+
+prometheus.yml:
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: apim-jmx
+    static_configs:
+      - targets: ["localhost:9100"]
+        labels:
+          service: apim
+          instance: apim-node-1
+
+remote_write:
+  - url: "http://<ANALYTICS_SERVER_IP>:19291/api/v1/receive"
+    queue_config:
+      max_samples_per_send: 500
+      min_shards: 2
+
+
+prometheus.service:
+[Unit]
+Description=Prometheus metrics collector
+After=network.target
+
+[Service]
+Type=simple
+User=apimrun
+ExecStart=/opt/prometheus/prometheus \
+  --config.file=/opt/prometheus/prometheus.yml \
+  --storage.tsdb.path=/opt/prometheus/data \
+  --storage.tsdb.retention.time=7d \
+  --web.listen-address=:9090
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+

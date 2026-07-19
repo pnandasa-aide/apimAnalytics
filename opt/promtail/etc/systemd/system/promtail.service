@@ -1,0 +1,13 @@
+[Unit]
+Description=Promtail log shipper for APIM
+After=network.target
+
+[Service]
+Type=simple
+User=apimrun
+ExecStart=/usr/local/bin/promtail -config.file=/opt/stack/runtime/apim/promtail-config.yml
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

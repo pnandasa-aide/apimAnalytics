@@ -1,0 +1,170 @@
+# ============================================================
+# Grafana Alert Rules Provisioning — APIM Monitoring
+# Applied via: /etc/grafana/provisioning/alerting/rules.yml
+# Requires Grafana restart to take effect.
+# Alternatively, deploy via deploy-alerts.sh (API method).
+# ============================================================
+apiVersion: 1
+groups:
+  - name: APIM Heap Alerts
+    orgId: 1
+    folder: APIM Alerts
+    interval: 30s
+    rules:
+      - uid: apim-heap-warning
+        title: "APIM Heap Near Capacity (Warning)"
+        condition: "A"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "P5DCFC7561CCDE821"
+            model:
+              expr: |
+                java_lang_memory_HeapMemoryUsage_used{service="apim",instance="apim-node-1"}
+                /
+                java_lang_memory_HeapMemoryUsage_max{service="apim",instance="apim-node-1"}
+              intervalMs: 15000
+              maxDataPoints: 100
+              refId: "A"
+        noDataState: "NoData"
+        execErrState: "Error"
+        for: "5m"
+        annotations:
+          summary: "APIM heap usage > 85% on {{ $labels.instance }}"
+          description: "JVM heap at {{ $values.A | humanizePercentage }} for over 5 minutes. Current threshold: > 85%."
+        labels:
+          severity: "warning"
+          team: "platform"
+          app: "apim"
+
+      - uid: apim-heap-critical
+        title: "APIM Heap Near Capacity (Critical)"
+        condition: "A"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "P5DCFC7561CCDE821"
+            model:
+              expr: |
+                java_lang_memory_HeapMemoryUsage_used{service="apim",instance="apim-node-1"}
+                /
+                java_lang_memory_HeapMemoryUsage_max{service="apim",instance="apim-node-1"}
+              intervalMs: 15000
+              maxDataPoints: 100
+              refId: "A"
+        noDataState: "NoData"
+        execErrState: "Error"
+        for: "2m"
+        annotations:
+          summary: "APIM heap critical on {{ $labels.instance }}"
+          description: "JVM heap at {{ $values.A | humanizePercentage }} for over 2 minutes. Threshold: > 95%."
+        labels:
+          severity: "critical"
+          team: "platform"
+          app: "apim"
+
+  - name: APIM Error Rate Alerts
+    orgId: 1
+    folder: APIM Alerts
+    interval: 30s
+    rules:
+      - uid: apim-error-rate
+        title: "APIM High API Error Rate"
+        condition: "A"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "P8E80F9AEF21F6940"
+            model:
+              expr: |
+                sum(rate(count_over_time({app="apim-access-api"} | pattern `<remote_addr> - <remote_user> [<time_local>] "<method> <uri> <protocol>" <status_code> <response_size> <service_time> "<x_forwarded_for>" "<x_request_id>" "<referer>" "<user_agent>"` | regexp "(?P<status_group>5\\d{2})" [5m])))
+                /
+                sum(rate(count_over_time({app="apim-access-api"}[5m])))
+                * 100
+              intervalMs: 30000
+              maxDataPoints: 100
+              refId: "A"
+        noDataState: "NoData"
+        execErrState: "Error"
+        for: "5m"
+        annotations:
+          summary: "APIM 5xx error rate > 5%"
+          description: "Error rate at {{ $values.A | humanize }}% for the last 5 minutes."
+        labels:
+          severity: "critical"
+          team: "platform"
+          app: "apim"
+
+  - name: APIM Latency Alerts
+    orgId: 1
+    folder: APIM Alerts
+    interval: 30s
+    rules:
+      - uid: apim-high-latency
+        title: "APIM High P95 Latency"
+        condition: "A"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "P8E80F9AEF21F6940"
+            model:
+              expr: |
+                quantile_over_time(0.95,
+                  {app="apim-access-api"}
+                  | pattern `<remote_addr> - <remote_user> [<time_local>] "<method> <uri> <protocol>" <status_code> <response_size> <service_time> "<x_forwarded_for>" "<x_request_id>" "<referer>" "<user_agent>"`
+                  | unwrap service_time
+                  [5m]
+                ) > 5000
+              intervalMs: 30000
+              maxDataPoints: 100
+              refId: "A"
+        noDataState: "NoData"
+        execErrState: "Error"
+        for: "5m"
+        annotations:
+          summary: "APIM P95 latency > 5s"
+          description: "P95 response time above 5000ms for the last 5 minutes."
+        labels:
+          severity: "warning"
+          team: "platform"
+          app: "apim"
+
+  - name: APIM GC Alerts
+    orgId: 1
+    folder: APIM Alerts
+    interval: 30s
+    rules:
+      - uid: apim-gc-pressure
+        title: "APIM GC Pressure Warning"
+        condition: "A"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "P5DCFC7561CCDE821"
+            model:
+              expr: |
+                rate(java_lang_garbage_Collector_CollectionTime{service="apim",instance="apim-node-1"}[5m])
+                > 1.0
+              intervalMs: 15000
+              maxDataPoints: 100
+              refId: "A"
+        noDataState: "NoData"
+        execErrState: "Error"
+        for: "5m"
+        annotations:
+          summary: "APIM GC pause time > 1s/sec"
+          description: "GC collection time at {{ $values.A | humanize }}s/sec for 5 minutes."
+        labels:
+          severity: "warning"
+          team: "platform"
+          app: "apim"

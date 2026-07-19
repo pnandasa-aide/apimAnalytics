@@ -1,0 +1,36 @@
+# Certificate / key files (sensitive)
+gw.crt
+*.crt
+*.pem
+*.key
+*.csr
+
+# Screenshots (generated, not source)
+*.png
+
+# OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Build artifacts (compiled .class files, not jar)
+*.class
+*.jar
+!AccessLogHandler/build/*.jar
+!AccessLogHandler/lib/*.jar
+!opt/analytics/handler/*.jar
+build/classes/
+
+# Downloadable binaries (too large for git; download instead)
+*.tar.gz
+*.zip
+opt/prometheus/prometheus-2.48.1.linux-amd64/prometheus
+opt/prometheus/prometheus-2.48.1.linux-amd64/promtool
+opt/promtail/promtail-linux-amd64

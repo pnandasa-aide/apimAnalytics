@@ -1,0 +1,40 @@
+---
+rules:
+  # JVM heap / non-heap
+  - pattern: 'java.lang:type=Memory'
+    name: java_lang_memory
+    type: GAUGE
+    labels:
+      area: $MemType
+    attrNameSnakeCase: true
+
+  # Garbage collection
+  - pattern: 'java.lang:type=GarbageCollector,name=(.*)'
+    name: java_lang_gc_$1
+    type: GAUGE
+    attrNameSnakeCase: true
+
+  # Threading
+  - pattern: 'java.lang:type=Threading'
+    name: java_lang_threading
+    type: GAUGE
+    attrNameSnakeCase: true
+
+  # Operating System (CPU)
+  - pattern: 'java.lang:type=OperatingSystem'
+    name: java_lang_os
+    type: GAUGE
+    attrNameSnakeCase: true
+
+  # WSO2 Carbon ServerAdmin uptime
+  - pattern: 'org.wso2.carbon:type=ServerAdmin'
+    name: wso2_carbon_server
+    type: GAUGE
+    attrNameSnakeCase: true
+
+  # Synapse statistics (if enabled)
+  - pattern: 'org.apache.synapse:type=*,name=*'
+    name: synapse_$1_$2
+    type: GAUGE
+    attrNameSnakeCase: true
+

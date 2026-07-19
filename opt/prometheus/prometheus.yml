@@ -1,0 +1,17 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: apim-jmx
+    static_configs:
+      - targets: ["localhost:9100"]
+        labels:
+          service: apim
+          instance: apim-node-1
+
+remote_write:
+  - url: "http://192.168.12.15:19291/api/v1/receive"
+    queue_config:
+      max_samples_per_send: 500
+      min_shards: 2
